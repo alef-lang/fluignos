@@ -42,12 +42,12 @@ async function testar(){
   }catch(e){if(nega(e)){st(3,'er','O banco recusou o seu usuário. Falta publicar as regras abaixo no console, na aba Regras.');st(4,'er','Recusado pelas regras.')}else st(4,'er',F.erro(e)+'. Vale conferir se o Realtime Database foi criado e se o databaseURL está certo.')}
   $('testar').disabled=false}
 async function modulos(){
-  const b=$('tb').tBodies[0];b.textContent='';$('tb').hidden=false;let ruim=0,falta=0;st(5,'','lendo os dois bancos…');
+  const b=$('tb').tBodies[0];b.textContent='';$('tb').hidden=false;let ruim=0,falta=0,rec=0;st(5,'','lendo os dois bancos…');
   for(const [nome,no,n] of MOD){let a,o,ea;try{a=await F.lerAntigo(no)}catch(e){ea=e}o=(await F.prazo(M.get(M.ref(db,no)),15000)).val();
-    const tr=b.insertRow();[nome,ea?'não leu':a?n(a)+' campos':'vazio',o?n(o)+' campos':'vazio'].forEach(x=>tr.insertCell().textContent=x);const c=tr.insertCell();if(ea)ruim++;if(a&&!o)falta++;
+    const tr=b.insertRow();[nome,ea?(ea.recusou?'fechado':'não leu'):a?n(a)+' campos':'vazio',o?n(o)+' campos':'vazio'].forEach(x=>tr.insertCell().textContent=x);const c=tr.insertCell();if(ea){if(ea.recusou)rec++;else ruim++}if(a&&!o)falta++;
     if(a){const bt=document.createElement('button');bt.type='button';bt.textContent=o?'Substituir pelo antigo':'Copiar';let arm=!o;bt.onclick=async()=>{if(!arm){arm=true;bt.textContent='Clique de novo: apaga o que está no novo';setTimeout(()=>{arm=false;bt.textContent='Substituir pelo antigo'},5000);return}
       bt.disabled=true;try{await F.prazo(M.set(M.ref(db,no),a),20000);await M.set(M.ref(db,'_migracao/'+no),{t:Date.now(),origem:'copiado do antigo'});const v=(await M.get(M.ref(db,no))).val();if(!v||n(v)!==n(a))throw new Error('a contagem não bateu');await modulos()}catch(e){st(5,'er',F.erro(e))}};c.appendChild(bt)}}
-  st(5,ruim?'er':falta?'':'ok',ruim?'O banco antigo recusou a leitura de '+ruim+' módulo(s).':falta?'Falta copiar '+falta+' módulo(s). O antigo não é apagado.':'Nada pendente. O banco antigo continua intacto.');
+  st(5,ruim?'er':falta?'':'ok',ruim?'O banco antigo recusou a leitura de '+ruim+' módulo(s).':falta?'Falta copiar '+falta+' módulo(s). O antigo não é apagado.':rec?'O banco antigo está fechado para leitura. As páginas seguem sem ele, a partir do conteúdo do passo 6.':'Nada pendente. O banco antigo continua intacto.');
   try{const r=await fetch(F.antigo+'/.json?shallow=true');$('s6').textContent=r.status===200?'Atenção: o banco antigo (portal-treinamentos-lang) está aberto para leitura por qualquer pessoa. Vale rever as regras dele, com cuidado, porque as páginas do BIF dependem dele.':'';$('s6').className='st er'}catch(e){}}
 const PG=[['Índice','indice'],['Base Conceitual','base_conceitual'],['Hub de Processos','hub_processos']];
 async function conteudo(){$('larq').hidden=false;let f=[];for(const [n,id] of PG){const s=await F.prazo(M.get(M.ref(db,'_paginas/'+id+'/t')),15000);if(!s.exists())f.push(n)}

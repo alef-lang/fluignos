@@ -45,14 +45,14 @@ F.entrar=function(app){
  return espera};
 function prazo(p,ms){return Promise.race([p,new Promise(function(_,n){setTimeout(function(){n(new Error('sem resposta do banco em '+ms/1000+'s'))},ms)})])}
 F.prazo=prazo;
-F.lerAntigo=function(no){return prazo(fetch(ANTIGO+'/'+no+'.json').then(function(r){if(!r.ok)throw new Error('o banco antigo recusou a leitura ('+r.status+')');return r.json()}),15000)};
+F.lerAntigo=function(no){return prazo(fetch(ANTIGO+'/'+no+'.json').then(function(r){if(!r.ok){var e=new Error('o banco antigo recusou a leitura ('+r.status+')');e.recusou=r.status===401||r.status===403;throw e}return r.json()}),15000)};
 /* na primeira vez, copia o módulo do banco antigo. Nunca apaga nada no antigo e não sobrescreve o novo. */
 F.migrar=function(M,db,no){
  var marca=M.ref(db,'_migracao/'+no),alvo=M.ref(db,no);
  return prazo(M.get(marca),15000).then(function(s){if(s.exists())return;
   return prazo(M.get(alvo),15000).then(function(a){if(a.exists())return M.set(marca,{t:Date.now(),origem:'já existia'});
-   return F.lerAntigo(no).catch(function(e){throw new Error('cópia pendente: '+e.message+'. Conferir em banco/index.html')}).then(function(d){
-    return (d===null?Promise.resolve():prazo(M.set(alvo,d),20000)).then(function(){return M.set(marca,{t:Date.now(),origem:d===null?'vazio no antigo':'copiado do antigo'})})})})})};
+   var rec=false;return F.lerAntigo(no).catch(function(e){if(e.recusou){rec=true;return null}throw new Error('cópia pendente: '+e.message+'. Conferir em banco/index.html')}).then(function(d){
+    return (d===null?Promise.resolve():prazo(M.set(alvo,d),20000)).then(function(){return M.set(marca,{t:Date.now(),origem:rec?'antigo não libera leitura':d===null?'vazio no antigo':'copiado do antigo'})})})})})};
 /* páginas cujo conteúdo mora no banco: entra, busca e monta */
 function aviso(t,p,href,rot){estilo();var o=document.querySelector('.flu-f');if(o)o.remove();var f=el('div',{'class':'flu-f'}),c=el('div',{'class':'flu-c',role:'status'});c.appendChild(el('h2',{},t));c.appendChild(el('p',{},p));
  if(rot){var b=el('button',{type:'button'},rot);b.onclick=function(){href?location.href=href:location.reload()};c.appendChild(b)}f.appendChild(c);document.body.appendChild(f)}
